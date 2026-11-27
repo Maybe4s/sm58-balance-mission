@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Балансировка колёс · ШМ58</title><style>*{box-sizing:border-box}body{margin:0;background:#211c26;color:#fff1d6;font:16px system-ui;min-height:100svh;display:grid;place-items:center}main{width:min(960px,100%);padding:20px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(30px,6vw,68px);margin:8px 0 16px;line-height:1}b{color:#ffb966}figure{margin:0;position:relative}#shot{width:100%;display:block;background:center/cover url(balance.webp);aspect-ratio:900/507}aside{position:absolute;left:2%;top:4%;padding:6px;background:#173437;color:#bbf1cc;font-size:12px}aside canvas{display:block;width:clamp(85px,17vw,160px)}button{background:#ffd08c;color:#201b24;border:0;padding:10px 18px;border-radius:5px;font:inherit;cursor:pointer}footer{margin-top:14px}</style><main><header><b>ШМ58 / Миссии мастерской</b></header><h1>Балансировка колёс</h1><figure><canvas id="shot" width="900" height="507" aria-label="Колесо вращается на балансировочном стенде"></canvas><aside>Динамический замер<canvas id="meter" width="260" height="70"></canvas></aside></figure><footer><span>Семён · Поймать биение</span><button id="control">Пауза</button></footer></main><script>
+function drawGraph(p){const c=meter,g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle='#132c31';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#395559';g.lineWidth=1;
+ for(let x=0;x<c.width;x+=20){g.beginPath();g.moveTo(x,0);g.lineTo(x,c.height);g.stroke()}for(let y=5;y<c.height;y+=15){g.beginPath();g.moveTo(0,y);g.lineTo(c.width,y);g.stroke()}
+ g.strokeStyle='#acfac9';g.lineWidth=2.4;g.beginPath();for(let x=0;x<c.width;x++){const cy=35+(1-p)*17*Math.sin(x*.074+p*36)*(1+.28*Math.sin(x*.14));x?g.lineTo(x,cy):g.moveTo(x,cy)}g.stroke()}
+function spinRim(ctx,map,img,p){const {wheel}={wheel:[.854,.702,.038,.208,-.022]};if(!wheel)return;
+ const [cx,cy,rx,ry,angle]=wheel;const x=map.dx+map.sw*cx,y=map.dy+map.sh*cy;
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(map.sw*rx,map.sh*ry);ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.clip();ctx.rotate((p*p*(3-2*p))*Math.PI*8);
+ ctx.scale(1/(map.sw*rx),1/(map.sh*ry));ctx.rotate(-angle);ctx.drawImage(img,-map.sw*cx,-map.sh*cy,map.sw,map.sh);ctx.restore();
+ // Fixed spindle and cone mask the moving wheel face.
+ ctx.save();ctx.translate(map.dx,map.dy);ctx.scale(map.sw/900,map.sh/507);ctx.beginPath();
+ [[741,343],[747,337],[753,335],[758,340],[788,340],[790,343],[820,345],[823,364],[794,366],[789,372],[752,373],[749,379],[742,372]].forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.closePath();ctx.clip();ctx.drawImage(img,0,0,900,507);ctx.restore();
+}
+
+const shot=document.querySelector('#shot'), meter=document.querySelector('#meter'),control=document.querySelector('#control');
+const ctx=shot.getContext('2d'),img=new Image(),map={dx:0,dy:0,sw:900,sh:507};
+let paused=matchMedia('(prefers-reduced-motion:reduce)').matches, elapsed=0, last=0, frame=0;
+function draw(now){
+ if(last)elapsed+=now-last;
+ last=now;
+ const p=(1-Math.cos(elapsed%6000*Math.PI/3000))/2;
+ ctx.drawImage(img,0,0,900,507);
+ drawGraph(p);spinRim(ctx,map,img,p);
+ ctx.save();ctx.transform(69/260,-2/260,-7/70,44/70,533,278);ctx.drawImage(meter,0,0);ctx.restore();
+ if(!paused&&!document.hidden)frame=requestAnimationFrame(draw);
+}
+function start(){cancelAnimationFrame(frame);last=0;control.textContent=paused?'Воспроизвести':'Пауза';if(img.naturalWidth)draw(performance.now())}
+control.onclick=()=>{paused=!paused;start()};
+document.addEventListener('visibilitychange',start);img.onload=start;img.src='balance.webp';
+</script></html>
